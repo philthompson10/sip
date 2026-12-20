@@ -54,12 +54,13 @@ def code(request):
     """
 
     # Get the configuration details.
-    abi_version, exceptions, package, sip_module_configuration, tags, test_dir = _get_configuration_details(request)
+    test_dir, abi_version, exceptions, package, sip_module_configuration, tags, no_protected_is_public = _get_configuration_details(request)
 
     # Try to generate the code of the test module.
     try:
         _build_test_module(_get_only_sip_file(test_dir), test_dir, abi_version,
-                None, exceptions, tags, no_compile=True)
+                None, exceptions, tags, no_protected_is_public,
+                no_compile=True)
     except subprocess.CalledProcessError:
         return False
 
@@ -71,13 +72,13 @@ def module(request):
     """ The fixture is an appropriately built and imported wrapped module. """
 
     # Get the configuration details.
-    abi_version, exceptions, package, sip_module_configuration, tags, test_dir = _get_configuration_details(request)
+    test_dir, abi_version, exceptions, package, sip_module_configuration, tags, no_protected_is_public = _get_configuration_details(request)
 
     # Build the test module.
     _clean_test_dir(test_dir)
 
     module_name = _build_test_module(_get_only_sip_file(test_dir), test_dir,
-            abi_version, package, exceptions, tags)
+            abi_version, package, exceptions, tags, no_protected_is_public)
 
     # Build a sip module if required.
     sip_module_name = _build_sip_module(test_dir, abi_version, package,
@@ -106,7 +107,7 @@ def package(request):
     """
 
     # Get the configuration details.
-    abi_version, exceptions, package, sip_module_configuration, tags, test_dir = _get_configuration_details(request)
+    test_dir, abi_version, exceptions, package, sip_module_configuration, tags, no_protected_is_public = _get_configuration_details(request)
 
     if not package:
         raise ValueError("a value for 'cfg_package' must be specified")
@@ -118,7 +119,7 @@ def package(request):
 
     for sip_file in _get_sip_files(test_dir):
         module_name = _build_test_module(sip_file, test_dir, abi_version,
-                package, exceptions, tags)
+                package, exceptions, tags, no_protected_is_public)
         module_names.append(module_name)
 
     # Build the sip module.
@@ -261,7 +262,7 @@ def _build_module(module_name, package, build_args, src_dir, test_dir,
 
 
 def _build_test_module(sip_file, test_dir, abi_version, package, exceptions,
-        tags, no_compile=False):
+        tags, no_protected_is_public, no_compile=False):
     """ Build a test extension module and return its name. """
 
     build_dir = sip_file[:-4]
@@ -288,7 +289,7 @@ def _build_test_module(sip_file, test_dir, abi_version, package, exceptions,
                     _SIP_MODULE.format(
                             sip_module=_get_full_module_name(package)))
 
-        if exceptions or has_h_files or tags is not None:
+        if exceptions or has_h_files or tags is not None or no_protected_is_public:
             f.write(f'\n[tool.sip.bindings.{module_name}]\n')
 
             if exceptions:
@@ -300,6 +301,9 @@ def _build_test_module(sip_file, test_dir, abi_version, package, exceptions,
             if tags is not None:
                 tags_s = ', '.join([f'"{t}"' for t in tags])
                 f.write(f'tags = [{tags_s}]\n')
+
+            if no_protected_is_public:
+                f.write('protected-is-public = false\n')
 
     # Build and move the test module.
     _build_module(module_name, package,
@@ -379,9 +383,13 @@ def _clean_test_dir(test_dir):
 
 
 def _get_configuration_details(request):
-    """ Return a 6-tuple of the ABI version, the exception support,
-    the package, the sip module configuration, the tags and the test directory.
+    """ Return a 7-tuple of the test directory, ABI version, the exception
+    support, the package, the sip module configuration, the tags and the use of
+    `--no-protected-is-public`.
     """
+
+    # Get the directory containing the particular test.
+    test_dir = request.path.parent
 
     # Get the ABI version.
     abi_version = request.config.getoption('sip_abi_version')
@@ -421,10 +429,12 @@ def _get_configuration_details(request):
     # Get the optional list of tags to be used to configure the test module.
     tags = getattr(request.module, 'cfg_tags', None)
 
-    # Get the directory containing the particular test.
-    test_dir = request.path.parent
+    # See if `--no-protected-is-public` should be used.
+    no_protected_is_public = getattr(request.module,
+            'cfg_no_protected_is_public', False)
 
-    return abi_version, exceptions, package, sip_module_configuration, tags, test_dir
+    return (test_dir, abi_version, exceptions, package,
+            sip_module_configuration, tags, no_protected_is_public)
 
 
 def _get_full_module_name(package, module_name='sip'):

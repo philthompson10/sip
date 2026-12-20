@@ -33,6 +33,8 @@ The test script may set the following module attributes to configure the tests:
 - `cfg_enabled_for` specifies a sequence of ABI versions for which the tests
   are enabled.  If the sequence is empty or `None` then the tests will be
   disabled.
+- `cfg_no_protected_is_public` is `True` if the `--no-protected-is-public`
+  should be used when building the test module.
 - `cfg_disabled_for` specifies a sequence of ABI versions for which the tests
   are disabled.  If this and the `cfg_enabled_for` attributes are missing (ie.
   the default) then the tests are enabled.

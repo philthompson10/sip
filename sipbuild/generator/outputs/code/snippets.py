@@ -3479,13 +3479,12 @@ f'''            Py_INCREF(Py_None);
 
         if is_new_instance or overload.factory:
             owner = '(PyObject *)sipOwner' if has_owner and overload.factory else result_owner
-            delete = f'sipFree({sip_res})' if spec.c_bindings else f'delete {sip_res}'
 
             sf.write(
 f'''            sipResObj = sipConvertFromNewType({sip_res}, {result_type_ref}, {owner});
             if (!sipResObj)
             {{
-                {delete};
+                sipReleaseType({sip_res}, {result_type_ref}, SIP_TEMPORARY);
                 return SIP_NULLPTR;
             }}
 ''')
