@@ -1,5 +1,20 @@
 # Release Notes
 
+## v6.17.5
+
+### Bug fixes
+
+- Fixed a regression in v6.17.4 that cause bad code to be generated for classes
+  with non-public dtors.
+
+### Testing
+
+- Added the `cfg_no_protected_is_private` attribute to build test modules with
+  the `--no-protected-is-private` option.
+- The GitHub Windows CI is disabled because of an unexplained problem with
+  pytest running the whole suite.
+
+
 ## v6.17.4
 
 ### ABI versions
