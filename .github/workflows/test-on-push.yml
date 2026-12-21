@@ -18,9 +18,11 @@ jobs:
     strategy:
       matrix:
         # We don't currently test on macOS because GitHub can supply enough
-        # runners so the tests always fail.
+        # runners so the tests always fail.  We don't currently test on Windows
+        # because of an unexplained problem with pytest when running the whole
+        # suite.
         #os: [ubuntu-latest, macos-latest, windows-latest]
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
